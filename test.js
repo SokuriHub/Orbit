@@ -1,0 +1,453 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict'),Engine=require('./engine');
+let n=0;
+class Fake {
+ constructor(home,notify){this.emit=notify;this.calls=[]}
+ async init(){}
+ send(o){this.sent=o}
+ async request(m,p){
+  this.calls.push({method:m,params:p});
+  switch(m){
+   case 'account/read':return {account:{type:'chatgpt',planType:'plus'}};
+   case 'thread/list':return {data:[]};
+   case 'model/list':return {data:[{model:'test',isDefault:true,supportedReasoningEfforts:[{reasoningEffort:'persistent'}],defaultReasoningEffort:'medium'}]};
+   case 'windowsSandbox/readiness':return {status:'ready'};
+   case 'thread/unsubscribe':case 'thread/name/set':return {};
+   case 'account/rateLimits/read':return {rateLimits:{primary:{usedPercent:35}}};
+   case 'thread/start':case 'thread/resume':return {thread:{id:p.threadId||'t'+(++n),ephemeral:!!p.ephemeral},model:'test',approvalsReviewer:p.approvalsReviewer};
+   case 'turn/start':this.last=p.input[0].text+' '+Object.values(p.additionalContext||{}).map(v=>v.value).join(' ');this.id='r'+(++n);this.thread=p.threadId;return {turn:{id:this.id}};
+   case 'turn/interrupt':return this.finish('interrupted');
+   case 'turn/steer':return {turnId:p.expectedTurnId};
+   default:throw Error(m)
+  }
+ }
+ finish(status='completed'){this.emit({method:'turn/completed',params:{threadId:this.thread,turn:{id:this.id,status}}})}
+ msg(t){this.emit({method:'item/agentMessage/delta',params:{threadId:this.thread,turnId:this.id,itemId:10,delta:t}})}
+}
+const wait=async()=>new Promise(r=>setImmediate(r));
+(async()=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'orbit-unit-')),sub=path.join(root,'src');fs.mkdirSync(sub);
+ const homes=[['one',root],['two',sub]];
+ const e=new Engine(root,homes,Fake);await wait();
+ const a=e.accounts[0].link,b=e.accounts[1].link;
+ const q=(account,cwd,options={})=>e.enqueue({account,cwd,mode:'workspace-write',prompt:'Тест',...options});
+ const x=q('one',root),y=q('two',sub),z=q('two',root,{mode:'read-only'});await wait();
+ assert.equal(e.job(x).status,'running');assert.equal(e.job(y).status,'queued');assert.equal(e.job(z).status,'running');
+ await e.stop(e.job(z));assert.equal(e.job(z).status,'cancelled');
+ a.msg('раз');a.msg(' два');
+ a.emit({method:'item/commandExecution/requestApproval',id:80,params:{command:'whoami',threadId:a.thread}});
+ e.respond({job:x,account:'one',id:80,allow:false});assert.equal(a.sent.result.decision,'decline');
+ a.finish();await wait();assert.equal(e.job(y).status,'running');
+ const r=q('two',sub,{after:x,forward:true});b.finish();await wait();assert.match(b.last,/раз два/);
+ b.finish();await wait();
+ const f=q('one',root,{parent:x});await wait();assert.equal(e.job(f).thread,e.job(x).thread);
+ const e2=new Engine(root,homes,Fake);await wait();assert.equal(e2.job(f).status,'interrupted');assert.equal(e2.data.paused,true);
+ assert.equal(e2.job(x).log[0].text,'раз два');assert.throws(()=>q('one','https://bad'));
+ a.finish();await wait();
+ const cfg={name:'Alpha',cwd:root,rule:'RULE_ALPHA',lead:'one',auto:true,team:['one','two'],max:2};
+ const room=e.configure(cfg);
+ const second=e.configure({...cfg,name:'Beta',rule:'ONLY_BETA',auto:false});
+ const say=(id,prompt)=>e.speak({id,revision:e.room(id).revision,prompt});
+ const auto=say(room,'SECRET_ALPHA');await wait();
+ assert.match(a.last,/RULE_ALPHA/);assert.throws(()=>e.configure({...cfg,id:room}));
+ const steps=[{task:'step 1',account:'one',after:0},{task:'step 2',account:'two',after:1}];
+ a.msg(JSON.stringify({steps}));a.finish();await wait();
+ assert.equal(e.turns(room).length,4);assert.equal(e.turns(room)[1].mode,'read-only');
+ assert.equal(e.turns(room)[2].status,'queued');a.msg('finding');a.finish();await wait();
+ assert.match(b.last,/RULE_ALPHA/);assert.match(b.last,/finding/);b.msg('more');b.finish();await wait();
+ assert.match(a.last,/finding/);assert.match(a.last,/more/);a.msg('combined');a.finish();await wait();
+ assert.equal(e.roomRead(room).running,false);
+ const y1=say(second,'TEST_BETA');await wait();assert.doesNotMatch(a.last,/ALPHA|combined/);assert.match(a.last,/ONLY_BETA/);
+ a.msg('answer');a.finish();await wait();
+ const y2=say(second,'next');await wait();assert.equal(e.job(y2).thread,e.job(y1).thread);a.finish();await wait();
+ e.configure({...cfg,id:second,auto:false,rule:'UPDATED'});
+ const y3=say(second,'next again');await wait();assert.equal(e.job(y3).thread,e.job(y2).thread);assert.match(a.last,/UPDATED/);a.finish();await wait();
+ const fail=say(room,'check');await wait();assert.match(a.last,/combined/);assert.doesNotMatch(a.last,/BETA/);
+ a.msg(JSON.stringify({steps:[steps[0],{...steps[1],account:'outside'}]}));a.finish();await wait();
+ assert.equal(e.job(fail).status,'failed');assert.equal(e.turns(room).length,5);
+ const stop=say(room,'stop');await wait();a.msg(JSON.stringify({steps}));a.finish();await wait();await e.stopRound(stop);await wait();
+ assert.equal(e.roomRead(room).running,false);assert.equal(e.turns(room).at(-1).status,'cancelled');
+ const bad=say(room,'partial');await wait();a.msg(JSON.stringify({steps}));a.finish();await wait();a.finish('failed');await wait();
+ assert.equal(e.turns(room).at(-2).status,'cancelled');assert.equal(e.turns(room).at(-1).status,'running');a.finish();await wait();
+ const imported=e.configure({...cfg,auto:false,source:x});assert.equal(e.roomRead(imported).seed[0].text,'раз два');
+ assert(!e.view().rooms.some(x=>x.seed||x.rule));assert.throws(()=>e.configure({...cfg,source:y3}));
+ say(imported,'original?');await wait();assert.match(a.last,/раз два/);a.finish();await wait();
+ const reload=new Engine(root,homes,Fake);await wait();assert.equal(reload.room(room).rule,cfg.rule);assert.equal(reload.roomRead(second).jobs.length,3);
+ await orchestrationRegressions();
+ await reviewAndSwitchRegressions();
+ console.log('OK chat isolation, role prompt, prior context, coordinator, dependency, boundaries, cancellation, failure, restart');
+ console.log('OK parallel, overlapping paths, cancel, approval, events, handoff, resume, crash recovery')
+})().catch(err=>{console.error(err);process.exit(1)})
+
+
+async function orchestrationRegressions() {
+ const persistentIntent = require('./persistence');
+ const {isQuotaFailure, updateLimits, selectProfile} = require('./capacity');
+ assert.equal(persistentIntent('делай игру в персистент моде').persistent, true);
+ assert.equal(persistentIntent('включи персистентный режим').persistent, true);
+ assert.equal(persistentIntent('in persistent mode').persistent, true);
+ assert.equal(persistentIntent('Как включить Persistent?').persistent, false);
+ assert.equal(persistentIntent('Выполни без persistent',true).persistent, false);
+ assert.deepEqual(persistentIntent('/persistent off продолжай',true), {persistent:false,prompt:'продолжай'});
+ assert.ok(isQuotaFailure('You’ve hit your usage limit. Upgrade to Pro'));
+ assert.ok(isQuotaFailure({codexErrorInfo:'usageLimitExceeded',message:'Сбой'}));
+ assert.ok(!isQuotaFailure({codexErrorInfo:'sandboxError',message:'Access denied'}));
+ assert.ok(!isQuotaFailure('The context window is full.'));
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'orbit-team-'));
+ const homes=['lead','frontend','backend','outside'].map(name=>[name,root]);
+ const e=new Engine(root,homes,Fake);
+ await wait();
+ const [lead,front,back,other]=e.accounts;
+ const cfg={name:'Мастерская',cwd:root,mode:'workspace-write',lead:'lead',auto:true,team:['frontend','backend'],max:2};
+ const room=e.configure(cfg);
+ const say=prompt=>e.speak({id:room,revision:e.room(room).revision,prompt});
+ const lastTurn=profile=>profile.link.calls.findLast(c=>c.method==='turn/start').params;
+ const reply=async(profile,text)=>{
+  profile.link.msg(text);
+  profile.link.finish();
+  await wait();
+ };
+ const plan=steps=>JSON.stringify({summary:'Проектирование',steps});
+ const steps=[
+  {account:'frontend',task:'Обновить интерфейс',after:0,access:'workspace-write'},
+  {account:'backend',task:'Проверить контракт',after:1,access:'read-only'}
+ ];
+ const round=say('Сделай игру в персистент моде');
+ await wait();
+ assert.equal(e.room(room).persistent,true);
+ assert.equal(lastTurn(lead).effort,'persistent');
+ assert.equal(e.job(round).ephemeral,true);
+ assert.equal(e.roomRead(room).jobs[0].round,round);
+ await reply(lead,plan(steps));
+ const first=front.run;
+ assert.ok(first.ephemeral);
+ assert.equal(first.mode,'workspace-write');
+ assert.equal(lastTurn(front).effort,'persistent');
+ front.link.msg('Каркас добавлен');
+ front.link.emit({method:'item/completed',params:{threadId:first.thread,turnId:first.turn,
+   item:{id:'file',type:'fileChange',changes:[{path:'ui.js'}],status:'completed'}}});
+ front.link.emit({method:'error',params:{threadId:first.thread,turnId:first.turn,willRetry:false,
+   error:{message:'Достигнут лимит',codexErrorInfo:'usageLimitExceeded'}}});
+ front.link.finish('failed');
+ await wait();
+ assert.equal(front.v.blocked,true);
+ assert.equal(back.run?.id,first.id);
+ assert.equal(e.turns(room)[2].status,'queued');
+ assert.match(back.link.last,/Каркас добавлен/);
+ assert.match(back.link.last,/ui.js/);
+ assert.equal(first.attempts.length,1);
+ assert.equal(first.attempts[0].account,'frontend');
+ assert.equal(other.run,null);
+ assert.equal(e.roomRead(room).jobs[1].round,round);
+ assert.match(first.routing,/frontend.*backend/);
+ updateLimits(front,{primary:{usedPercent:7}},undefined,false);
+ assert.equal(front.v.blocked,true);
+ updateLimits(front,{primary:{usedPercent:7}},true,true,Date.now());
+ assert.equal(front.v.blocked,true);
+ await reply(back,'Интерфейс готов');
+ assert.equal(back.run?.after,first.id);
+ assert.match(back.link.last,/Интерфейс готов/);
+ assert.equal(back.run.mode,'read-only');
+ await reply(back,'Проверки прошли');
+ assert.equal(lead.run.role,'report');
+ assert.equal(lead.run.ephemeral,false);
+ assert.match(lead.link.last,/Проверки прошли/);
+ const main=lead.run.thread;
+ await reply(lead,'Готово');
+ assert.equal(e.room(room).anchor.thread,main);
+ assert.equal(e.roomRead(room).running,false);
+ assert.equal(say('/persistent off'),null);
+ assert.equal(e.room(room).persistent,false);
+ say('Второе сообщение');
+ await wait();
+ await reply(lead,plan([]));
+ assert.equal(lead.run.thread,main);
+ assert.equal(lastTurn(lead).effort,'medium');
+ assert.equal(lastTurn(lead).input[0].text,'Второе сообщение');
+ await reply(lead,'Ответ');
+ assert.equal(lead.link.calls.filter(x=>x.method==='thread/start'&&!x.params.ephemeral).length,1);
+ assert.equal(back.link.calls.filter(x=>x.method==='thread/start'&&!x.params.ephemeral).length,0);
+ assert.equal(front.link.calls.filter(x=>x.method==='thread/start'&&!x.params.ephemeral).length,0);
+ assert.equal(other.link.calls.filter(x=>x.method==='thread/start').length,0);
+
+ // Switching to a guest profile or changing settings cannot fork the user's chat.
+ const switched={...cfg,id:room,lead:'backend',auto:false,rule:'Сохрани историю'};
+ e.configure(switched);
+ say('Прочитай историю');
+ await wait();
+ assert.equal(back.run.ephemeral,true);
+ assert.match(back.link.last,/Второе сообщение/);
+ await reply(back,'Данные получены');
+ e.configure({...cfg,id:room,rule:'Обновлённый контекст'});
+ say('Продолжай');
+ await wait();
+ assert.match(lead.link.last,/Данные получены/);
+ await reply(lead,plan([]));
+ assert.equal(lead.run.thread,main);
+ assert.match(lead.link.last,/Обновлённый контекст/);
+ await reply(lead,'Ответ на уточнение');
+ const restored=new Engine(root,homes,Fake);
+ await wait();
+ const another=restored.speak({id:room,revision:restored.room(room).revision,prompt:'После перезапуска'});
+ await wait();
+ const nextLead=restored.accounts[0];
+ await reply(nextLead,plan([]));
+ assert.equal(nextLead.run.thread,main);
+ assert.equal(nextLead.run.round,another);
+ await reply(nextLead,'Продолжение');
+ assert.equal(restored.accounts[0].link.calls.filter(c=>c.method==='thread/start'&&!c.params.ephemeral).length,0);
+ const snapshot=JSON.parse(fs.readFileSync(path.join(root,'orbit.json'),'utf8'));
+ delete snapshot.rooms[0].anchor;
+ fs.writeFileSync(path.join(root,'orbit.json'),JSON.stringify(snapshot));
+ const legacy=new Engine(root,homes,Fake);
+ await wait();
+ assert.equal(legacy.room(room).anchor.thread,main);
+
+ const testJob={role:'work',room,round,account:front.id,mode:'workspace-write'};
+ updateLimits(front,{primary:{usedPercent:3}},true,true,front.checkAfter+1);
+ assert.equal(front.v.blocked,false);
+ updateLimits(back,{primary:{usedPercent:51},secondary:{usedPercent:50}},true,true);
+ assert.equal(selectProfile(e,{...testJob,account:back.id}).id,'backend');
+ updateLimits(back,{primary:{usedPercent:98}},true,true);
+ assert.equal(selectProfile(e,{...testJob,account:back.id}).id,'frontend');
+ front.v.canWrite=false;
+ assert.equal(selectProfile(e,testJob).id,'backend');
+ assert.equal(selectProfile(e,{...testJob,mode:'read-only'}).id,'frontend');
+ updateLimits(back,{primary:{usedPercent:100}},undefined,false);
+ assert.equal(selectProfile(e,testJob),null);
+ updateLimits(back,{primary:{usedPercent:1}},null,true);
+ assert.equal(back.v.blocked,true);
+ updateLimits(back,{primary:{usedPercent:1}},true,true);
+ assert.equal(back.v.blocked,false);
+ front.v.canWrite=true;
+ front.identity='shared';
+ back.identity='shared';
+ front.run={status:'running'};
+ assert.equal(selectProfile(e,testJob),null);
+ front.run=null;
+ front.identity='first';back.identity='second';
+
+ // If every profile is exhausted, pending work must wait for confirmed capacity.
+ const pending=say('Проверить восстановление');
+ await wait();
+ await reply(lead,plan(steps));
+ const worker=e.accounts.find(a=>a.run);
+ const spare=worker===front?back:front;
+ updateLimits(spare,{},false,true);
+ worker.link.emit({method:'turn/completed',params:{threadId:worker.run.thread,turn:{
+   id:worker.run.turn,status:'failed',error:{message:'You’ve hit your usage limit.'}}}});
+ await wait();
+ const waiting=e.turns(room).filter(j=>j.round===pending);
+ assert.equal(waiting[1].status,'queued');
+ assert.match(e.waitReason(waiting[1]),/Лимит/);
+ assert.equal(waiting[2].status,'queued');
+ assert.equal(other.run,null);
+ updateLimits(spare,{primary:{usedPercent:10}},true,true);
+ e.pump();
+ await wait();
+ assert.equal(spare.run?.id,waiting[1].id);
+ await e.steer({id:room,round:pending,prompt:'Уточнение до завершения'});
+ assert.equal(spare.link.calls.at(-1).method,'turn/steer');
+ assert.equal(spare.link.calls.at(-1).params.expectedTurnId,spare.run.turn);
+ await e.stopRound(pending);
+ await wait();
+ assert.equal(e.roomRead(room).running,false);
+ assert.equal(waiting[2].status,'cancelled');
+
+ // An AI review can request a targeted repair, within the original step budget.
+ const rerun=say('Устрани проблему');
+ await wait();
+ await reply(lead,plan([steps[0]]));
+ await reply(spare,'Осталась ошибка');
+ assert.equal(lead.run?.role,'review');
+ assert.match(lead.link.last,/Осталась ошибка/);
+ await reply(lead,plan([{...steps[0],task:'Доработка'}]));
+ assert.match(spare.link.last,/Доработка/);
+ assert.match(spare.link.last,/Осталась ошибка/);
+ await reply(spare,'Исправлено');
+ assert.equal(lead.run?.role,'report');
+ await reply(lead,'Все проверки прошли');
+ assert.equal(e.turns(room).filter(j=>j.round===rerun&&j.role==='work').length,2);
+ const leadership = new Engine(fs.mkdtempSync(path.join(os.tmpdir(),'orbit-leader-')),homes,Fake);
+ await wait();
+ const [primary, substitute, reserve] = leadership.accounts;
+ const teamRoom = leadership.configure({...cfg,name:'Проверка передачи'});
+ const sayTeam = prompt => leadership.speak({id:teamRoom,prompt,revision:leadership.room(teamRoom).revision});
+ const heldProfile = leadership.profile('outside');
+ const rejected = leadership.enqueue({account:'outside',cwd:root,mode:'read-only',prompt:'stop'});
+ await wait();
+ const originalRequest = heldProfile.link.request.bind(heldProfile.link);
+ heldProfile.link.request=(m,p)=>m==='turn/interrupt'?Promise.reject(Error('no active turn found')):originalRequest(m,p);
+ await leadership.stop(leadership.job(rejected));
+ assert.equal(leadership.job(rejected).status,'cancelled');
+ assert.equal(heldProfile.run,null);
+ heldProfile.link.request=originalRequest;
+ const hold = value => leadership.holdRoom({id:teamRoom, value, revision:leadership.room(teamRoom).revision});
+ hold(true);
+ const handoff = sayTeam('Уточнить порядок');
+ assert.equal(leadership.job(handoff).status,'queued');
+ assert.match(leadership.waitReason(leadership.job(handoff)),/Чат на паузе/);
+ const pausedForRoom = new Engine(leadership.root,homes,Fake);
+ await wait();
+ assert.equal(pausedForRoom.data.paused,false);
+ assert.equal(pausedForRoom.room(teamRoom).held,true);
+ assert.equal(pausedForRoom.job(handoff).status,'queued');
+ hold(false);
+ await wait();
+ primary.link.emit({method:'turn/completed',params:{
+  threadId:primary.run.thread,turn:{id:primary.run.turn,status:'failed',error:{codexErrorInfo:'usageLimitExceeded',message:'Quota'}}
+ }});
+ await wait();
+ assert.equal(leadership.room(teamRoom).lead,substitute.id);
+ assert.equal(substitute.run.id,handoff);
+ assert.equal(leadership.room(teamRoom).transfer.from,'lead');
+ assert.equal(leadership.room(teamRoom).transfer.to,substitute.id);
+ assert.throws(()=>leadership.changeLeader({id:teamRoom,lead:'lead',revision:leadership.room(teamRoom).revision}),/Лимит/);
+ await reply(substitute,plan(steps));
+ const current = substitute.run;
+ assert.equal(current.role,'work');
+ const question = {type:'agentMessage', id:'prompt-1', phase:'final_answer', delivery:'async',
+  text:'Ждать или продолжать?', questions:[{title:'Ждать или продолжать?',options:['Ждать','Продолжать']}]};
+ for (let k=0;k<2;k++) substitute.link.emit({method:'item/completed',params:{
+  threadId:current.thread,turnId:current.turn,item:question
+ }});
+ substitute.link.msg('Пока идёт дополнительная проверка');
+ assert.equal(substitute.requests.length,1);
+ assert.equal(substitute.requests[0].kind,'async-question');
+ assert.equal(leadership.roomRead(teamRoom).jobs[1].questions[0].items[0].options[1],'Продолжать');
+ assert.match(leadership.roomRead(teamRoom).jobs[1].text,/дополнительная/);
+ const request = substitute.requests[0];
+ await leadership.respond({job:current.id,account:current.account,id:request.id,answers:{q0:{answers:['Продолжать']}}});
+ assert.equal(substitute.requests.length,0);
+ assert.equal(substitute.link.calls.at(-1).method,'turn/steer');
+ assert.equal(substitute.link.calls.at(-1).params.expectedTurnId,current.turn);
+ assert.match(substitute.link.calls.at(-1).params.input[0].text,/Продолжать/);
+ leadership.changeLeader({id:teamRoom,lead:'backend',revision:leadership.room(teamRoom).revision});
+ assert.equal(leadership.room(teamRoom).lead,'backend');
+ assert.equal(substitute.run.id,current.id);
+ await reply(substitute,'Результат по уточнению');
+ assert.equal(reserve.run.role,'work');
+ assert.match(reserve.link.last,/Ответ пользователя: Продолжать/);
+ await reply(reserve,'Проверено');
+ assert.equal(reserve.run.role,'report');
+ assert.match(reserve.link.last,/Результат по уточнению/);
+ await reply(reserve,'Завершено');
+ assert.equal(leadership.roomRead(teamRoom).running,false);
+ assert.equal(leadership.turns(teamRoom).filter(j=>j.role==='work').length,2);
+ assert.equal(leadership.room(teamRoom).anchor.account,'backend');
+ console.log('OK automatic coordinator recovery, manual lead change and asynchronous questions');
+ console.log('OK real effort options, canonical chat reuse, migration, quotas, handoff after writes, steering, review and team boundaries');
+}
+
+
+async function reviewAndSwitchRegressions() {
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'orbit-review-test-'));
+ const homes=['owner','guest','spare'].map(id=>[id,root]);
+ const e=new Engine(root,homes,Fake);
+ await wait();
+ const [owner,guest,spare]=e.accounts;
+ const cfg={name:'Мастерская',cwd:root,mode:'read-only',lead:'owner',auto:false};
+ const id=e.configure(cfg);
+ const say=(prompt,r=id)=>e.speak({id:r,prompt,revision:e.room(r).revision});
+ const toggle=(value,r=id)=>e.setAutoReview({id:r,value,revision:e.room(r).revision});
+ const choose=lead=>e.changeLeader({id,lead,revision:e.room(id).revision});
+ const params=(profile,method)=>profile.link.calls.findLast(c=>c.method===method).params;
+ const reply=async(profile,text)=>{
+  profile.link.msg(text);profile.link.finish();await wait();
+ };
+ const emit=(account,method,extra)=>account.link.emit({method,params:{threadId:account.run.thread,turnId:account.run.turn,...extra}});
+ const usage=(account,totalTokens,cachedInputTokens)=>emit(account,'thread/tokenUsage/updated',{tokenUsage:{total:{totalTokens,cachedInputTokens}}});
+ const error=(profile,code)=>emit(profile,'turn/completed',{turn:{id:profile.run.turn,status:'failed',error:{codexErrorInfo:code,message:'Quota'}}});
+ const a=say('Первый запрос');await wait();
+ assert.equal(params(owner,'thread/start').approvalsReviewer,'auto_review');
+ assert.equal(params(owner,'turn/start').approvalsReviewer,'auto_review');
+ assert.equal(params(owner,'thread/start').sandbox,'read-only');
+ assert.equal(params(owner,'turn/start').approvalPolicy,'on-request');
+ assert.throws(()=>choose('guest'),/остановите/);
+ const auto={reviewId:'guard',action:{type:'command'},startedAtMs:150,completedAtMs:565};
+ emit(owner,'item/autoApprovalReview/started',{...auto,review:{status:'inProgress'}});
+ assert.equal(e.roomRead(id).jobs[0].stats.checking,true);
+ for(let i=0;i<2;i++)emit(owner,'item/autoApprovalReview/completed',{...auto,review:{status:'approved'}});
+ const receipt = 'Automatic approval review approved (risk: low, authorization: high): Read-only request.';
+ emit(owner,'guardianWarning',{message:receipt});
+ assert.equal(e.job(a).reviewNotice,undefined);
+ assert.equal(e.job(a).log.filter(l=>l.kind==='approval').length,1);
+ assert.equal(e.job(a).log.find(l=>l.kind==='approval').receipt,receipt);
+ emit(owner,'guardianWarning',{message:'Automatic approval review denied: check required'});
+ assert.match(e.roomRead(id).jobs[0].reviewNotice,/denied/);
+ emit(owner,'guardianWarning',{message:receipt});
+ assert.match(e.roomRead(id).jobs[0].reviewNotice,/denied/);
+ usage(owner,800,510);
+ const stats=e.roomRead(id).jobs[0].stats;
+ assert.equal(stats.approved,1);assert.equal(stats.reviewMs,415);
+ assert.equal(stats.tokens,800);assert.equal(stats.cached,510);
+ assert.equal(owner.link.sent,undefined);
+ await reply(owner,'FLOWER-871');
+ const anchor=e.room(id).anchor.thread;
+ choose('guest');
+ const b=say('Продолжай');await wait();
+ assert.equal(guest.run.ephemeral,true);
+ assert.match(guest.link.last,/FLOWER-871/);
+ assert.equal(params(guest,'turn/start').approvalsReviewer,'auto_review');
+ usage(guest,600,300);
+ guest.link.msg('Проверил часть');
+ error(guest,'usageLimitExceeded');await wait();
+ assert.equal(e.job(b).status,'queued');
+ assert.match(e.waitReason(e.job(b)),/Смените аккаунт/);
+ assert.equal(owner.run,null);assert.equal(spare.run,null);
+ choose('spare');await wait();
+ assert.equal(spare.run.id,b);
+ assert.equal(spare.run.ephemeral,true);
+ assert.equal(params(spare,'thread/start').approvalsReviewer,'auto_review');
+ assert.match(spare.link.last,/Проверил часть/);assert.match(spare.link.last,/FLOWER-871/);
+ usage(spare,500,165);
+ const merged=e.roomRead(id).jobs[1].stats;
+ assert.equal(merged.tokens,1100);assert.equal(merged.cached,465);
+ await reply(spare,'GUEST_ANSWER_482');
+ choose('owner');toggle(false);
+ const c=say('Возврат');await wait();
+ assert.equal(owner.run.thread,anchor);
+ assert.equal(params(owner,'thread/resume').approvalsReviewer,'user');
+ assert.equal(params(owner,'turn/start').approvalsReviewer,'user');
+ assert.match(owner.link.last,/GUEST_ANSWER_482/);
+ usage(owner,1000,620);
+ assert.equal(e.job(c).turnTokens,200);
+ assert.equal(e.job(c).turnCached,110);
+ const prompt={method:'item/commandExecution/requestApproval',id:594,params:{threadId:owner.run.thread,turnId:owner.run.turn,command:'Get-Content sample.txt'}};
+ owner.link.emit(prompt);
+ assert.equal(owner.requests.length,1);
+ await e.respond({job:c,account:owner.id,id:594,allow:true});
+ assert.equal(owner.link.sent.result.decision,'accept');
+ assert.equal(e.roomRead(id).jobs[2].stats.manual,1);
+ emit(owner,'item/autoApprovalReview/completed',{...auto,reviewId:'denial',review:{status:'denied',rationale:'denial example'}});
+ assert.match(e.job(c).reviewWarning,/denial example/);
+ await reply(owner,'Завершено');
+ assert.equal(e.room(id).anchor.thread,anchor);
+ assert.equal(e.roomRead(id).jobs.length,3);
+ const other=e.configure({...cfg,name:'Только этот чат',auto:true,team:['owner','spare'],max:2});
+ assert.equal(e.room(other).autoReview,true);
+ const teamJob=say('Задание',other);await wait();
+ assert.equal(params(owner,'turn/start').approvalsReviewer,'auto_review');
+ const steps=[{account:'spare',task:'Анализ',after:0,access:'read-only'},
+   {account:'owner',task:'Проверка',after:1,access:'read-only'}];
+ await reply(owner,JSON.stringify({summary:'План',steps}));
+ assert.equal(spare.run.role,'work');assert.equal(spare.run.autoReview,true);
+ toggle(false,other);
+ assert.equal(spare.run.autoReview,true);
+ assert(e.turns(other).filter(j=>j.status==='queued').every(j=>!j.autoReview));
+ await reply(spare,'Собрано');
+ assert.equal(params(owner,'turn/start').approvalsReviewer,'user');
+ toggle(true,other);
+ await reply(owner,'Проверено');
+ assert.equal(owner.run.role,'report');
+ assert.match(params(owner,'turn/start').additionalContext.participants.value,/owner.*spare/);
+ assert.equal(params(owner,'turn/start').approvalsReviewer,'auto_review');
+ await reply(owner,'Отчёт');
+ const reload=new Engine(root,homes,Fake);await wait();
+ assert.equal(reload.room(other).autoReview,true);assert.equal(reload.room(id).autoReview,false);
+ assert.equal(reload.room(id).anchor.thread,anchor);
+ assert.equal(reload.roomRead(id).jobs[1].stats.tokens,1100);
+ assert.equal(reload.roomRead(other).running,false);
+ assert.equal(reload.job(teamJob).status,'done');
+ console.log('OK native auto-review, manual mode, statistics, queued propagation, solo quota transfer, guest context and owner return');
+}

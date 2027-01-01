@@ -1,0 +1,58 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Orbit · Локальный оркестратор</title><link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/ui.css"><link rel="stylesheet" href="/chats.css"><script defer src="/persistence.js"></script><script defer src="/catalog.js"></script><script defer src="/markdown.js"></script><script defer src="/ui.js"></script><script defer src="/chats.js"></script><script defer src="/commands.js"></script><script defer src="/shelf.js"></script></head>
+<body><div id="wall"></div>
+<aside><div class="brand"><img src="/mark.svg" alt="">Orbit <small>LOCAL</small></div>
+<button class="primary" data-act="new" data-i="plus">Новая задача <kbd>Ctrl K</kbd></button>
+<nav id="nav"></nav><div class="label">Профили <span id="num"></span></div><div id="rail"></div>
+<button class="muted" data-act="add" data-i="plus">Подключить</button>
+<div class="spacer"></div><button data-act="settings" data-i="settings">Оформление</button>
+<div id="machine"></div></aside>
+<main><header><div><div class="eyebrow" id="crumb">РАБОЧЕЕ ПРОСТРАНСТВО</div><h1 id="title">Обзор</h1></div><div class="actions"><span id="sync"></span><button class="border square" data-i="refresh" data-act="refresh" title="Обновить аккаунты и лимиты"></button><button class="border" id="pause" data-act="pause">Пауза</button><button class="primary" data-act="new" data-i="plus">Задача</button></div></header>
+<div id="warning"></div><section id="metrics"></section><section id="profileFilters" hidden>
+ <input id="profileFind" type="search" aria-label="Поиск профиля" placeholder="Поиск профиля…">
+ <select id="profileKind" aria-label="Показать профили">
+  <option value="all">Все профили</option><option value="free">Свободные</option>
+  <option value="write">Свободные с записью</option><option value="persistent">Свободные с Persistent</option>
+  <option value="free-plan">Тариф Free</option><option value="desktop">Codex Desktop</option>
+  <option value="busy">Занятые</option><option value="blocked">Лимит исчерпан</option>
+ </select>
+ <label><input id="byBalance" type="checkbox"> Сначала с большим остатком</label><small id="profileCount"></small>
+</section>
+<div id="cards"></div>
+<div class="split"><section id="listpanel" class="panel"><div class="bar"><h2 id="listtitle">Задачи</h2><button class="square" data-act="search" data-i="search" title="Поиск"></button></div><div id="filters"><input id="query" placeholder="Поиск по задаче или папке" hidden><div id="pills"></div></div><div id="list"></div></section>
+<section class="panel" id="inspect"><div id="details"></div><div id="compose"><div id="context"></div>
+<textarea id="prompt" placeholder="Опишите задачу для Codex…" rows="2"></textarea>
+<div class="row"><button id="folder" data-act="folder" data-i="folder">Папка проекта</button><select id="target" aria-label="Исполнитель"></select><button title="Развернуть редактор" data-act="new" data-i="expand" class="square"></button><button class="square primary" data-act="send" data-i="send" title="Отправить · Ctrl + Enter"></button></div></div></section></div>
+<section id="rooms" hidden>
+  <section class="panel roomList">
+    <div class="bar"><h2>Чаты</h2><button class="border" data-act="room-new" data-i="plus" title="Создать чат · Ctrl N">Новый чат</button></div>
+    <button class="openShelf" data-act="lib-open" data-i="search" title="Найти чат в Orbit и Codex · Ctrl O">Найти чат <kbd>Ctrl O</kbd></button>
+    <div class="roomLabel">Проекты</div>
+    <div id="roomItems"></div>
+    <div class="sideTools">
+      <button data-act="cmd-manage" data-i="terminal">Команды</button>
+      <button data-act="page" data-id="grid" data-i="people">Профили <span id="availableCount"></span></button>
+      <button data-act="pause" id="queueToggle"></button>
+    </div>
+  </section>
+  <section class="panel roomThread">
+    <div class="bar" id="roomHead"></div>
+    <div id="desktopNotice" role="status" hidden></div>
+    <div id="conversation" role="log" aria-label="Переписка" aria-live="off"></div>
+    <div id="composerDock">
+      <button class="square border" id="toEnd" data-act="room-bottom" data-i="down" hidden title="К последнему сообщению"></button>
+      <div id="chatBox">
+        <div id="palette" role="listbox" aria-label="Команды Orbit" hidden></div>
+        <textarea id="chatText" rows="1" maxlength="60000" aria-label="Сообщение" aria-controls="palette" aria-autocomplete="list" placeholder="Напишите сообщение или / для команд"></textarea>
+        <div class="row chatActions">
+          <button class="modeToggle slash" data-act="cmd-menu" title="Команды /" aria-label="Команды">/</button>
+          <button id="roomModel" class="modeToggle" data-act="cmd-model" title="Модель Codex">Авто</button>
+          <button id="persistent" class="modeToggle" data-act="room-persistent" aria-pressed="false" title="Работа до результата. Может расходовать больше лимита."><span>∞</span> Persistent</button>
+          <button id="reviewMode" class="modeToggle" data-act="room-review-mode" aria-pressed="false" title="Кто проверяет разрешения">Подтверждения</button>
+          <button class="primary" data-act="room-send" id="chatSend" aria-label="Отправить" title="Отправить · Enter"></button>
+        </div>
+      </div>
+      <div id="belowComposer"><button id="chatHint" data-act="room-edit" title="Доступ и параметры чата"></button><span id="chatFoot"></span></div>
+    </div>
+  </section>
+</section>
+</main><dialog id="modal"></dialog><div id="toast" hidden></div></body></html>

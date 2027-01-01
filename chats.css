@@ -1,0 +1,363 @@
+/* Orbit — workspace, conversation and controls */
+:root{--surface:color-mix(in srgb,var(--panel),white 4%);--muted:color-mix(in srgb,var(--ink) 70%,transparent);--subtle:#ffffff08;--thread:800px}
+body.chatmode{display:grid;grid-template-columns:64px minmax(0,1fr);height:100dvh;overflow:hidden}
+.chatmode .split,.chatmode #metrics,.chatmode main>header,.chatmode #machine,.chatmode .brand small,.chatmode aside>.label,.chatmode .brand~.primary,.chatmode #rail,.chatmode #nav small{display:none}
+.chatmode aside{flex-direction:column;justify-content:flex-start;align-items:center;padding:17px 9px;overflow:auto;gap:6px;background:color-mix(in srgb,var(--panel) 93%,var(--ink) 3%)}
+.chatmode aside .brand{font-size:0;gap:0;justify-content:center;margin:0 auto 15px;padding:0}
+.chatmode .brand img{width:32px}
+.chatmode aside button{display:flex;flex:none;padding:11px;width:42px;height:42px;font-size:0;gap:0;justify-content:center;align-items:center;border-radius:12px}
+.chatmode aside .icon{width:20px;height:20px}
+.chatmode #nav{display:flex;flex-direction:column;padding:0 0 15px;gap:6px;border-bottom:1px solid var(--line)}
+.chatmode aside .spacer{display:block;flex:1}
+.chatmode main{min-width:0;min-height:0;overflow:hidden;padding:0;gap:0}
+.chatmode #warning:not(:empty){border-radius:0;font-size:13px;background:color-mix(in srgb,var(--panel),#e2ab63 13%);padding:7px 19px;max-height:20vh;overflow:auto}
+#warning button{white-space:normal;text-align:left;padding:4px 10px}
+#rooms{display:grid;grid-template-columns:clamp(236px,22%,322px) minmax(0,1fr);flex:1;min-height:0;min-width:0;position:relative}
+#rooms .panel{border:0;border-radius:0;min-height:0;height:100%}
+#rooms .roomList{background:color-mix(in srgb,var(--panel) 92%,white 3%);border-right:1px solid var(--line)}
+.roomList .bar{padding:18px 17px 14px;min-height:64px}
+.roomList h2{font-size:1.26em;font-weight:630;letter-spacing:-.4px}
+.roomList .bar button,.openShelf,.sideTools button{font-size:13px;padding:8px 10px}
+.roomList button .icon{width:16px;height:16px}
+.roomList .bar button{color:var(--ink);border-color:#ffffff20}
+.openShelf{margin:0 14px;color:var(--muted);background:#ffffff08;flex-shrink:0}
+.openShelf kbd{background:#ffffff0b;display:inline;color:var(--muted)}
+.roomLabel{margin:22px 19px 3px;color:var(--dim);font-size:12px;font-weight:560}
+#roomItems{overflow:auto;min-height:0;flex:1;padding:0 10px 20px}
+.projectName{display:flex;align-items:center;gap:8px;padding:10px 8px;color:var(--muted);font-size:13px;font-weight:520}
+.projectName .icon{width:16px;height:16px}
+#roomItems .job{display:block;text-align:left;width:100%;padding:10px 12px;border-radius:11px;white-space:normal;line-height:1.43;margin-bottom:3px}
+#roomItems .job.focus{border-color:transparent;background:color-mix(in srgb,var(--accent) 10%,#ffffff04)}
+#roomItems .job .roomName{font-size:.96em;letter-spacing:.02px;font-weight:500;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+#roomItems .job.focus .roomName{color:var(--accent)}
+#roomItems .roomName b{font-size:17px;line-height:1}
+#roomItems .job .dot{margin:0 6px 1px 0}
+#roomItems .jobtop{margin-top:5px;color:var(--dim);font-weight:400;gap:7px;font-size:12px}
+#roomItems .jobtop span{display:block}#roomItems .jobtop small{white-space:nowrap;font-size:11px}
+.sideTools{display:grid;padding:12px 10px;gap:2px;border-top:1px solid var(--line)}
+.sideTools button{color:var(--muted);gap:10px;justify-content:flex-start;font-weight:500}
+.sideTools button.chosen{color:var(--accent)}
+#availableCount{margin-left:auto;color:var(--dim);font-size:12px}
+#rooms .roomThread{min-height:0;background:color-mix(in srgb,var(--panel) 89%,transparent)}
+#roomHead{position:relative;min-width:0;min-height:70px;flex-shrink:0;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:13px clamp(14px,2.1vw,30px)}
+#roomHead .roomCaption{flex:1 1 155px}
+#roomHead h2{letter-spacing:-.3px;font-size:1.14em;font-weight:600;line-height:1.45}
+#roomHead .sub{margin-top:2px}
+#roomHead button{padding:7px 10px;font-size:13px}
+#roomHead button.square{padding:8px}
+#roomHead .headActions{margin-left:auto;justify-content:flex-end;gap:5px;max-width:100%;flex-wrap:wrap}
+#roomHead .leaderButton{max-width:230px;display:block;text-overflow:ellipsis;overflow:hidden;border-color:var(--line);color:var(--muted)}
+#roomHead .leaderButton:hover{color:var(--ink)}
+#roomHead .stopButton{color:#ffb5a6;gap:6px}
+#roomHead .stopButton svg{width:14px}
+#conversation{flex:1;min-height:0;overflow:auto;overflow-anchor:none;padding:clamp(20px,3.8vh,52px) clamp(14px,4vw,48px) 2px;scrollbar-gutter:stable both-edges}
+#conversation .welcome{margin:auto;min-height:220px;max-width:640px;gap:12px;padding-bottom:7vh}
+#conversation .welcome h2{font-size:clamp(22px,2.3vw,30px);letter-spacing:-.65px;font-weight:600}
+#conversation .welcome .sub{font-size:14px;max-width:400px;line-height:1.55}
+.welcome .row{justify-content:center;flex-wrap:wrap;margin-top:8px}
+.welcome button{font-size:13px;color:var(--muted)}.welcome button.primary{color:#111511}
+#conversation .orbit-art{width:164px;max-height:90px}
+.turn{width:100%;max-width:var(--thread);margin:0 auto 35px;overflow-wrap:anywhere;line-height:1.65}
+#conversation .entry{margin:0;white-space:normal;overflow-wrap:anywhere;line-height:1.65}
+#conversation .entry.user,.samplePrompt{white-space:pre-wrap;overflow-wrap:anywhere;max-width:min(84%,680px);width:fit-content;margin:0 0 21px auto;background:color-mix(in srgb,var(--panel),white 9%);padding:12px 18px;border-radius:19px 19px 5px 19px;line-height:1.54}
+#conversation .entry.user+.entry.user{margin-top:-11px}
+.taskstep{color:var(--dim);font-size:13px;padding:4px 2px;gap:5px;margin:2px auto 8px 0;font-weight:500}
+.taskstep:hover{color:var(--ink)}
+.taskstep svg{width:14px;height:14px}
+.answerFooter{display:flex;align-items:center;gap:9px;color:var(--dim);margin-top:8px;flex-wrap:wrap;font-size:12px}
+.answerFooter small{font-size:12px}
+.answerFooter button{margin:0;color:inherit;padding:5px 6px;font-size:12px;line-height:18px}
+.answerFooter .square{margin-left:-5px}.answerFooter .square svg{width:16px;height:16px}
+.workingMark{width:9px;height:9px;border-radius:50%;background:var(--accent);margin-right:5px;animation:breathe 1.55s infinite alternate}
+@keyframes breathe{from{opacity:.35}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.publicUpdate{line-height:1.55;white-space:pre-wrap;color:var(--muted);font-size:.96em}
+#conversation .notice{margin:10px 0;white-space:pre-wrap;font-size:14px;line-height:1.55}
+.older{text-align:center;margin:0 auto 18px}.older button{font-size:12px;color:var(--muted)}
+#composerDock{padding:0 clamp(16px,3.7vw,48px) 10px;flex:none;position:relative;margin:0 auto;width:100%;max-width:calc(var(--thread) + 108px)}
+#chatBox{position:relative;border:1px solid #ffffff24;background:color-mix(in srgb,var(--panel),white 6%);border-radius:22px;padding:13px 15px 11px;box-shadow:0 5px 25px #00000014}
+#chatBox:focus-within{border-color:color-mix(in srgb,var(--accent) 50%,transparent)}
+#chatText{white-space:pre-wrap;max-height:28vh;display:block;width:100%;resize:none;padding:3px 4px;line-height:1.55;min-height:32px;font-size:max(15px,var(--font))}
+#chatText::placeholder{color:var(--dim)}
+#chatBox .chatActions{display:flex;flex-wrap:wrap;gap:5px;margin-top:12px}
+#chatBox .modeToggle{gap:5px;white-space:nowrap;font-size:13px;font-weight:500;color:var(--muted);border:1px solid transparent;border-radius:10px;padding:6px 9px;line-height:20px}
+#chatBox .modeToggle:hover{color:var(--ink)}
+#chatBox .modeToggle.slash{font-size:18px;border:1px solid #ffffff24;justify-content:center;border-radius:50%;width:32px;height:32px;line-height:1;color:var(--ink);margin-right:4px}
+#chatBox .modeToggle span{font-size:22px;line-height:17px}
+#chatBox .modeToggle[aria-pressed=true]{color:var(--accent);background:var(--soft)}
+#chatBox #roomModel{max-width:220px;display:block;overflow:hidden;text-overflow:ellipsis}
+#chatBox #chatSend{margin-left:auto;height:35px;min-width:35px;padding:8px;font-size:13px;border-radius:20px;gap:4px}
+#chatSend svg{width:19px;height:19px;stroke-width:2.1}
+#belowComposer{display:flex;align-items:center;color:var(--dim);justify-content:space-between;padding:4px 5px 0;gap:3px;flex-wrap:wrap}
+#belowComposer button,#chatFoot{font-size:12px;line-height:18px;font-weight:450;gap:5px;display:flex;align-items:center;white-space:normal;text-align:left}
+#belowComposer button{padding:5px 7px}
+#chatFoot{margin-left:auto}
+#chatFoot .icon{width:13px;height:13px}
+#chatFoot .switchQuick{color:var(--accent)}
+#toEnd{position:absolute;left:50%;transform:translateX(-50%);top:-48px;background:var(--surface);border-radius:50%;z-index:2;box-shadow:0 3px 13px #0004}
+#palette{position:absolute;left:5px;bottom:calc(100% + 10px);width:min(520px,100%);max-height:min(350px,43vh);border:1px solid #ffffff24;background:color-mix(in srgb,var(--panel),white 6%);box-shadow:0 12px 36px #0007;border-radius:16px;z-index:4;padding:6px;overflow:auto}
+#palette button{display:flex;text-align:left;width:100%;font-size:13px;font-weight:450}
+#palette b{font-weight:600;min-width:100px;max-width:48%;text-overflow:ellipsis;overflow:hidden}
+#palette small{margin-left:auto;font-size:11px}
+
+/* Safely formatted chat replies */
+.markdown{white-space:normal;line-height:1.64;overflow-wrap:anywhere;min-width:0}
+.markdown p,.markdown li,.markdown blockquote{white-space:pre-wrap}
+.markdown p{margin:0 0 .92em}
+.markdown ul,.markdown ol{padding-left:1.55em;margin:0 0 1em}
+.markdown li{padding-left:.24em;margin:4px 0}
+.markdown li::marker{color:var(--muted)}
+.markdown h2,.markdown h3,.markdown h4,.markdown h5{margin:1.35em 0 .48em;line-height:1.38;color:var(--ink);font-weight:620;letter-spacing:-.3px}
+.markdown h2{font-size:1.31em}.markdown h3{font-size:1.16em}.markdown h4,.markdown h5{font-size:1.04em}
+.markdown>*:first-child{margin-top:0}.markdown>*:last-child{margin-bottom:0}
+.markdown blockquote{border-left:3px solid #ffffff27;padding-left:14px;color:var(--muted);margin:12px 0}
+.markdown hr{border:0;border-top:1px solid var(--line);margin:22px 0}
+.markdown strong{font-weight:640}
+.markdown a,.markdown .fileRef{color:var(--accent);white-space:normal;overflow-wrap:anywhere;text-underline-offset:3px}
+.markdown .fileRef{display:inline;text-align:left;padding:0 4px;font-size:.95em;text-decoration:underline}
+.markdown code{background:#ffffff10;border-radius:6px;color:#eeeff4;font:.93em/1.49 Consolas,monospace;padding:1px 5px}
+.snippet{padding:0;max-width:100%;margin:12px 0 16px;overflow:hidden;border-radius:13px;border:1px solid var(--line);background:#00000042}
+.snippet>div{display:flex;align-items:center;justify-content:space-between;font-size:12px;padding:5px 9px 5px 16px;background:#ffffff09;color:var(--muted)}
+.snippet button{font-weight:500;gap:6px;padding:4px 7px}.snippet button svg{width:14px}
+.snippet pre{margin:0;padding:14px 16px;background:none;overflow:auto;white-space:pre;tab-size:2}
+.snippet pre code{font:inherit;white-space:inherit;overflow-wrap:normal;background:none;padding:0}
+.tableScroll{max-width:100%;overflow:auto;margin:15px 0 19px}
+.markdown table{border-collapse:collapse;width:100%;min-width:260px;line-height:1.52;font-size:.96em;text-align:left}
+.markdown td,.markdown th{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top;min-width:80px}
+.markdown th{font-weight:600;background:#ffffff05}
+.markdown tr:hover td{background:#ffffff03}
+/* Dialogs */
+dialog{background:color-mix(in srgb,var(--panel),white 4%);border:1px solid #ffffff24;overflow-wrap:anywhere;scrollbar-gutter:stable}
+dialog input:not([type=checkbox],[type=range],[type=color]),dialog select,.field{background:color-mix(in srgb,var(--panel),white 7%)}
+dialog option{background:var(--surface)}
+#modal input[type=checkbox]{width:15px;height:15px;flex-shrink:0;margin:0}
+dialog .modeField,.memberTop,.memberSettings label{display:flex;align-items:center;cursor:pointer;gap:9px}
+dialog .modeField{font-size:14px;color:var(--ink)}
+.modeField:has(input:checked){color:var(--accent)}
+.configModal{width:min(685px,94vw)}
+#teamConfig{padding:14px 15px;border:1px solid var(--line);border-radius:14px;margin:15px 0;background:#ffffff03}
+#teamConfig p{margin:8px 0}#teamConfig button{font-size:12px;padding:7px 10px}
+#teamConfig.reserves .presetBlock{display:none}
+.presetBlock:first-child>label{margin-top:0}
+#memberCount,#presetFeedback{color:var(--accent)}
+.memberHeader{display:flex;gap:5px;align-items:center;flex-wrap:wrap;font-size:14px;margin-top:8px}
+.memberHeader strong{margin-right:auto}
+.teamline{max-height:min(350px,38vh);overflow:auto;padding-right:3px}
+.memberTop{padding:9px 11px;font-size:14px;margin:0}
+.memberTop small{margin-left:auto;font-size:11.5px}
+.memberRow{border:1px solid var(--line);border-radius:10px;margin-bottom:6px}
+.memberRow:has(.member:checked){border-color:color-mix(in srgb,var(--accent) 25%,var(--line));background:var(--soft)}
+.memberSettings{padding:0 9px 9px}
+.memberSettings label{white-space:nowrap;flex:0 0 auto!important;margin:0;font-size:12px}
+#teamConfig .memberRole{font-size:13px;padding:8px}
+#rule{min-height:84px}
+.configFooter{position:sticky;bottom:-24px;padding:12px 0;background:color-mix(in srgb,var(--panel),white 4%);border-top:1px solid var(--line)}
+.leaderChoices,.replyGroup{display:grid;gap:7px;margin:14px 0}
+.leaderOption{width:100%;text-align:left;padding:10px 13px;font-size:14px;min-width:0}
+.leaderOption span{white-space:normal;overflow-wrap:anywhere}
+.leaderOption small,.answerChoice small{display:block;margin-top:3px;font-weight:400}
+.leaderOption b,.leaderOption svg{margin-left:auto;font-weight:550;font-variant-numeric:tabular-nums}
+.leaderOption.chosen:disabled{opacity:1}
+.answerChoice{display:block;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.replyGroup label{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:0}
+.questionNote div{margin:6px 0;white-space:pre-wrap}
+.route,.waitingReason{margin:5px 2px 12px;line-height:1.5;overflow-wrap:anywhere}
+.route,.workStats,.roundStats{color:var(--dim);font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+.waitingReason{color:#ffca84;font-size:13px}
+.workStats{margin:5px 0 11px}.roundStats{margin:10px 0 4px}
+.activityBlock{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
+.activityBlock p{margin-top:7px}.activityBlock button{font-size:12px;padding:5px 9px}.activityBlock .row small{margin-left:auto}
+.activityBlock details{font-size:14px;color:var(--ink)}
+.activityBlock details summary{color:var(--muted);padding:4px 0}
+.actionLog{padding:10px 0;border-top:1px solid var(--line);font-size:13px}
+.statusList{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin:15px 0}
+.statusProfile{border-radius:12px;border:1px solid var(--line);padding:12px}
+.statusProfile strong{font-size:13px}.statusProfile .orb{width:29px;height:29px}
+.statusProfile .row button{margin-left:auto;padding:3px}
+.quotaRow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.quotaRow .meter{margin:8px 0}
+.commandTitle{justify-content:space-between;margin:18px 0 9px}
+.commandTitle button{padding:6px 9px;font-size:13px}
+.commandList>div,.templateLine{display:flex;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
+.commandList b{min-width:105px;font-weight:600}.commandList span{color:var(--muted)}
+.commandList small{margin-left:auto}
+.templateLine .cut{flex:1}
+.templateLine button{padding:6px 9px;font-size:13px}
+.danger{margin-right:auto;color:#ff9e92}
+
+/* Search and local history */
+#modal.libraryModal[open]{width:min(1110px,96vw);height:min(820px,91vh);display:flex;flex-direction:column;overflow:hidden;padding:22px}
+.libraryTop,.finder,.libMeta,.libOptions>.row{display:flex;align-items:center;gap:10px}
+.libraryTop{margin-bottom:15px;flex-shrink:0}
+.libraryTop .finder{display:flex;align-items:center;position:relative;flex:1}
+.finder svg{position:absolute;left:11px;color:var(--dim)}
+#modal #libQuery{padding-left:38px;min-width:100px}
+#modal #libSource{max-width:210px}
+#modal .libraryTop label{margin:0 6px;white-space:nowrap;font-size:13px}
+#libPane{display:grid;grid-template-columns:34% minmax(0,1fr);flex:1;min-height:0;border-top:1px solid var(--line);gap:10px}
+#libPane>section{min-width:0;min-height:0;display:flex;flex-direction:column}
+#libPane>section:first-child{border-right:1px solid var(--line);padding-right:7px}
+#libNote{padding:10px}
+#libList,#libSample{min-height:0;flex:1;overflow:auto}
+#libList{padding-right:6px}
+.libItem{display:block;width:100%;margin-bottom:3px;text-align:left;padding:10px 12px;white-space:normal;font-weight:450}
+.libName{display:block;font-weight:550;font-size:14px}
+.libMeta{justify-content:space-between;font-size:12px;color:var(--muted);gap:4px;margin:3px 0}
+.libItem small{display:block;font-size:11px;white-space:nowrap}
+#libPreview{padding-left:9px}
+.previewTitle{padding:12px 0 10px;border-bottom:1px solid var(--line);line-height:1.55}
+.previewTitle small{font-size:11.5px}
+#libSample{padding:18px 9px 16px 0;font-size:14px;overflow-anchor:none}
+#libSample>[data-act=lib-earlier]{margin-bottom:18px;color:var(--muted);font-size:12px}
+.sampleTurn+.sampleTurn{margin-top:22px}.samplePrompt{padding:9px 13px;margin-bottom:12px}
+.libOptions{border-top:1px solid var(--line);padding-top:12px;max-height:54%;overflow:auto}
+#modal .libOptions label{margin-top:0}
+.libOptions .row{margin-top:8px;gap:8px}
+#modal .libOptions input,#modal .libOptions select,#modal .libOptions button{font-size:13px;padding:8px 11px}
+#libExplain{line-height:1.47}
+@media(min-width:741px){
+ .hideRooms #rooms{grid-template-columns:minmax(0,1fr)}.hideRooms .roomList{display:none}
+}
+@media(max-width:1110px){
+ #rooms{grid-template-columns:222px minmax(0,1fr)}
+ #roomHead .leaderButton{max-width:175px}
+ #roomHead{padding:11px 15px;gap:8px}
+ .roomList .bar{padding:11px}
+ .openShelf{margin:0 10px}
+ #conversation{padding-left:19px;padding-right:19px}
+ #composerDock{padding-left:20px;padding-right:20px}
+ #modal #libSource{max-width:160px}
+ .libraryTop{flex-wrap:wrap}
+}
+@media(max-width:940px){
+ body.chatmode{grid-template-columns:52px minmax(0,1fr)}
+ #rooms{grid-template-columns:206px minmax(0,1fr)}
+ #roomHead .leaderButton{max-width:150px}
+ #chatBox{padding:10px 11px}
+ #chatBox .modeToggle{padding:5px 7px;font-size:12px}
+ #chatBox .chatActions{gap:4px}
+ #composerDock{padding:0 12px 6px}
+ #conversation{padding-left:10px;padding-right:10px}
+ .openShelf kbd{display:none}
+ #libPane{grid-template-columns:31% minmax(0,1fr)}
+ .libMeta{align-items:flex-start;flex-direction:column}
+ #libPreview{padding:0}
+ #modal.libraryModal[open]{padding:15px}
+}
+@media(max-width:740px){
+ body.chatmode{grid-template-columns:minmax(0,1fr);grid-template-rows:48px minmax(0,1fr)}
+ .chatmode aside,.chatmode #nav{display:flex;flex-direction:row;align-items:center;overflow:auto;gap:1px;padding:0 5px;border:0}
+ .chatmode #nav{flex-shrink:0}
+ .chatmode aside .brand{margin:0 4px 0 6px}
+ .chatmode .brand img{width:26px}
+ .chatmode aside button{width:34px;height:34px}
+ .chatmode aside .icon{width:17px}
+ .chatmode aside .spacer{display:none}
+ #rooms{display:flex}
+ #rooms .roomThread{flex:1}
+ .roomList{display:none}
+ .drawerOpen .roomList{display:flex;position:absolute;inset:0 auto 0 0;width:min(76vw,290px);z-index:6;box-shadow:15px 0 50px #0006;backdrop-filter:blur(40px)}
+ #roomHead .headActions{margin:0;gap:5px}
+ #roomHead{padding:8px 10px;justify-content:flex-start;gap:6px}
+ #roomHead button{padding:6px 8px;font-size:12px}
+ #roomHead button.square{padding:6px}
+ #roomHead .roomCaption{flex:1 1 152px}
+ #roomHead h2{font-size:15px}
+ .turn{margin-bottom:24px}
+ #conversation .entry.user{padding:10px 14px;max-width:90%}
+ #chatBox .modeToggle{padding:4px 6px}
+ #chatBox #roomModel{max-width:121px}
+ #chatBox .modeToggle.slash{width:29px;height:29px}
+ #chatBox .chatActions{gap:3px}
+ #chatBox #chatSend{height:31px;min-width:31px;padding:6px}
+ #belowComposer button{font-size:11px;padding:5px}
+ #palette small{display:none}
+ .libraryTop{gap:6px;margin-bottom:8px}
+ .libraryTop .finder{flex-basis:100%}
+ #modal #libSource{flex:1}
+ #modal .libraryTop label{margin:0}
+ .libraryTop button,.libraryTop select{font-size:12px;padding:7px}
+ #libPane{display:grid;grid-template-columns:1fr;grid-template-rows:minmax(80px,30%) minmax(0,1fr);gap:8px}
+ #libPane>section:first-child{border-right:none;padding-right:0;border-bottom:1px solid var(--line)}
+ .libMeta{flex-direction:row}
+ #libNote{padding:4px} .libItem{padding:6px 9px}
+ #modal .previewTitle{padding:1px 0 6px}#modal .previewTitle small{display:none}
+ #modal .libOptions label{font-size:12px}
+ .libOptions .row{margin-top:5px}
+ #modal .libOptions input,#modal .libOptions select,#modal .libOptions button{padding:6px 7px}
+ .memberSettings,.presetBlock .row,.commandList>div,.memberHeader{flex-wrap:wrap}
+ .presetBlock .row>*{min-width:100px!important}
+ .memberSettings label{flex:1 1 100%!important}
+ .configModal{padding:16px}
+ .configFooter{bottom:-17px}
+}
+@media(max-height:650px){
+ #roomHead{padding-top:6px;padding-bottom:6px;min-height:57px}
+ #composerDock{padding-bottom:2px}
+ .roomList .bar{min-height:55px}
+ .sideTools{padding:5px}
+ #conversation .welcome{min-height:0;padding:10px;gap:7px}
+ #conversation .orbit-art{max-height:57px}
+ #chatText{max-height:22vh}
+}
+
+
+/* Profile discovery and small window adjustments */
+#toast{pointer-events:none;max-width:min(440px,92vw);font-size:14px;overflow-wrap:anywhere}
+.chatmode #toast{bottom:auto;left:auto;top:82px;right:18px;transform:none;padding:10px 15px;border:1px solid #ffffff20;background:color-mix(in srgb,var(--panel),white 16%);color:var(--ink);box-shadow:0 10px 25px #0005}
+#profileFilters{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--muted)}
+#profileFilters input[type=search],#profileFilters select{padding:7px 10px}
+#profileFilters input[type=search]{flex:1;max-width:350px;min-width:132px}
+#profileFilters label{display:flex;align-items:center;gap:6px;cursor:pointer}
+#profileCount{font-variant-numeric:tabular-nums}
+#profileLookup{margin:12px 0 0}
+#memberFilter{font-size:13px;margin:2px 0 8px;padding:8px 11px!important}
+.teamline .filtered{display:none}
+#modal .issueText{max-height:110px;overflow:auto}
+#modal #err{position:sticky;bottom:0;background:color-mix(in srgb,var(--panel),#b97826 22%);box-shadow:0 -4px 18px #0003}
+@media(min-width:741px) and (max-height:750px){
+ #profileFilters{gap:7px}
+ #profileFilters input[type=search],#profileFilters select{padding:5px 8px}
+}
+
+
+.sharedLimit{font-size:12px;margin:6px 0 0;color:var(--tone,var(--accent));overflow-wrap:anywhere}
+.publicUpdate+.publicUpdate,.publicUpdate+.assistant{margin-top:14px!important}
+#chatFoot{max-width:100%}#chatFoot button{overflow-wrap:anywhere}
+#roomHead .roomCaption .sub{line-height:1.55}
+
+/* Profile identity is separate from the current quota and its duration. */
+.card{display:flex;flex-direction:column}
+.quotaStack{flex:1}
+.planName{color:var(--ink);font-weight:600}
+.freePlan{color:#7ed9c1}
+.staleQuota .quotaStack{opacity:.68}
+.noQuota,.loginLine,.resetAt{font-size:12px;color:var(--muted);overflow-wrap:anywhere;line-height:1.45}
+.noQuota{padding:14px 0 6px}
+.loginLine,.resetAt{margin-top:5px}
+.desktopProfile,.desktopOption,.desktopNote,#desktopNotice{
+ border-color:color-mix(in srgb,var(--accent) 56%,var(--line));
+ background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 10%,transparent),transparent),var(--panel)
+}
+.desktopNote,#desktopNotice{border:1px solid color-mix(in srgb,var(--accent) 32%,var(--line));border-radius:11px;padding:12px;font-size:13px;line-height:1.5}
+.desktopProfile .who>.icon,.desktopNote .icon,.desktopOption .icon,.desktopRail .icon,#desktopNotice .icon{color:var(--accent);flex-shrink:0;vertical-align:-3px}
+.desktopProfile .who>.icon{width:24px;height:24px}
+#rail .desktopRail,#roomHead .desktopRail{color:var(--accent)}
+.desktopOption .icon{margin:0 2px 0 0;width:16px;height:16px}
+#desktopNotice:not([hidden]){display:flex;align-items:center;margin:10px 16px 0;gap:12px}
+#desktopNotice span{flex:1}
+#desktopNotice button{font-size:12px}
+.quotaRow .meter:only-child,.quotaRow .noQuota{grid-column:1/-1}
+.leaderOption b{white-space:normal;text-align:right;font-size:12.5px;max-width:48%}
+.leaderOption.chosen:disabled small{color:inherit}
+.memberTop small{white-space:normal;text-align:right;max-width:61%}
+.statusProfile .row>div{min-width:0;overflow-wrap:anywhere}
+@media(max-width:600px){
+ #desktopNotice:not([hidden]){flex-wrap:wrap;font-size:12px;gap:6px;margin:6px 6px 0;padding:8px}
+ #desktopNotice button{width:100%;justify-content:center}
+ .leaderOption{display:grid;grid-template-columns:8px minmax(0,1fr);gap:5px 10px}
+ .leaderOption b{grid-column:2;max-width:none;text-align:left;margin:0;color:var(--muted)}
+ .desktopProfile .who>.icon{width:17px}
+ .memberTop{flex-wrap:wrap}.memberTop small{width:100%;max-width:none;text-align:left;padding-left:22px}
+ #cards{grid-template-columns:repeat(auto-fit,minmax(min(204px,100%),1fr))}
+}
